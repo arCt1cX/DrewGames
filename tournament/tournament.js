@@ -18,7 +18,8 @@ const gameDisplayNames = {
         'tictactopics': 'TicTacTopics',
         'taboo': 'Taboo',
         'yahtzee': 'Yahtzee',
-        'scaleserpenti': 'Snakes & Ladders Party'
+        'scaleserpenti': 'Snakes & Ladders Party',
+        'drewlength': 'Drewlength'
     },
     it: {
         'impostor': 'Impostor',
@@ -38,7 +39,8 @@ const gameDisplayNames = {
         'tictactopics': 'TicTacTopics',
         'taboo': 'Taboo',
         'yahtzee': 'Yahtzee',
-        'scaleserpenti': 'Scale & Serpenti Party'
+        'scaleserpenti': 'Scale & Serpenti Party',
+        'drewlength': 'Drewlength'
     }
 };
 
@@ -215,6 +217,10 @@ function startTournament() {
     // Scale & Serpenti Party supports 2-8 players
     if (playerCount >= 2 && playerCount <= 8) {
         tournamentState.availableGames.push('scaleserpenti');
+    }
+    // Drewlength supports 3-12 players in free-for-all
+    if (playerCount >= 3 && playerCount <= 12) {
+        tournamentState.availableGames.push('drewlength');
     }
     // Fake Drew needs at least 3 players (one of them is the Fake Artist)
     if (playerCount >= 3) {

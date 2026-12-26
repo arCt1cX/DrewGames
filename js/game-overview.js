@@ -286,6 +286,7 @@
         const imageMap = {
             'drewnking': 'picolo.png',
             'impostor': 'impostor.png',
+            'drewlength': 'drewlength.svg',
             'taboo': 'taboo.png',
             'yahtzee': 'yahtzee.png',
             'scaleserpenti': 'scaleserpenti.svg',

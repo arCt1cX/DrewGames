@@ -92,6 +92,28 @@ const translations = {
                 'L\'impostore vince se non viene individuato o se indovina la domanda, altrimenti vince il gruppo'
             ]
         },
+        'drewlength': {
+            'title': 'Drewlength',
+            'catchphrase': 'Un indizio, una lancetta e zero telepatia',
+            'description': 'Siete sulla stessa lunghezza d\'onda? Ogni carta ha due estremi, tipo "persona stupida" e "persona intelligente". Il Sensitivo vede di nascosto dove sta il bersaglio e dà un solo indizio: gli altri devono girare la lancetta nel punto giusto. Più vi avvicinate al centro, più punti fate. Litigi garantiti.',
+            'players': '3+ giocatori',
+            'time': '15-30 minuti',
+            'difficulty': 'Facile',
+            'features': [
+                'Due modalità: a Squadre o Tutti contro tutti',
+                'Oltre 170 carte ignoranti in 7 categorie da attivare o spegnere',
+                'Quadrante da girare con il dito e bersaglio a sorpresa',
+                'Le carte non si ripetono finché non le avete viste tutte'
+            ],
+            'instructions': [
+                'Il Sensitivo prende il telefono, legge la carta e scopre il bersaglio senza farsi vedere',
+                'Dà un solo indizio che, tra i due estremi, sta proprio in quel punto',
+                'Copre il bersaglio e passa il telefono: gli altri trascinano la lancetta',
+                'A squadre, gli avversari dicono se il bersaglio è più a sinistra o più a destra: se ci prendono fanno 1 punto',
+                'Si rivela il bersaglio: 4, 3 o 2 punti in base a quanto siete vicini',
+                'Vince chi arriva per primo al punteggio scelto, o chi ha più punti a fine giri!'
+            ]
+        },
         'taboo': {
             'title': 'Taboo',
             'catchphrase': 'Fai indovinare la parola senza dire i tabù!',
@@ -552,6 +574,28 @@ const translations = {
                 'After all players have read their question, everyone says their answer simultaneously',
                 'From the various answers, players try to figure out who the impostor is and then vote',
                 'The impostor wins if they remain undetected or guess the question, otherwise the group wins'
+            ]
+        },
+        'drewlength': {
+            'title': 'Drewlength',
+            'catchphrase': 'One clue, one needle and zero telepathy',
+            'description': 'Are you on the same wavelength? Every card has two ends, like "stupid person" and "smart person". The Psychic secretly sees the target and gives a single clue: everyone else has to turn the needle to the right spot. The closer to the centre, the more you score. Arguments guaranteed.',
+            'players': '3+ players',
+            'time': '15-30 minutes',
+            'difficulty': 'Easy',
+            'features': [
+                'Two modes: Teams or Free for all',
+                'Over 120 shameless cards in 7 categories you can switch on or off',
+                'A dial you turn with your finger and a hidden target',
+                'Cards do not repeat until you have seen them all'
+            ],
+            'instructions': [
+                'The Psychic takes the phone, reads the card and uncovers the target without being seen',
+                'They give a single clue that sits right in that spot between the two ends',
+                'They cover the target and pass the phone: everyone else drags the needle',
+                'In teams, the opponents say whether the target is further left or right: if they are right they score 1',
+                'The target is revealed: 4, 3 or 2 points depending on how close you are',
+                'First to the chosen score wins, or whoever has the most points after the last lap!'
             ]
         },
         'taboo': {

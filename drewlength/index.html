@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0810">
+    <!-- Dynamic meta tags based on browser language -->
+    <script>
+        const preferredLang = navigator.language || navigator.userLanguage;
+        const isItalian = preferredLang && (preferredLang.startsWith('it') || preferredLang === 'it');
+        if (isItalian) {
+            document.write('<title>Drewlength - Siete sulla stessa lunghezza d\'onda? | DrewGames</title>');
+            document.write('<meta name="description" content="Il party game delle lunghezze d\'onda: il Sensitivo vede il bersaglio e dà un indizio, gli altri girano la lancetta. Oltre 170 carte ignoranti da giocare con gli amici.">');
+        } else {
+            document.write('<title>Drewlength - Are you on the same wavelength? | DrewGames</title>');
+            document.write('<meta name="description" content="The party game about being on the same wavelength: the Psychic sees the target and gives a clue, everyone else turns the dial. Over 120 shameless cards to play with friends.">');
+        }
+    </script>
+    <link rel="alternate" hreflang="en" href="https://www.partygamesdrew.com/drewlength/?lang=en" />
+    <link rel="alternate" hreflang="it" href="https://www.partygamesdrew.com/drewlength/?lang=it" />
+    <link rel="alternate" hreflang="x-default" href="https://www.partygamesdrew.com/drewlength/" />
+    <!-- Google Tag Manager -->
+    <script>(function (w, d, s, l, i) {
+            w[l] = w[l] || []; w[l].push({
+                'gtm.start':
+                    new Date().getTime(), event: 'gtm.js'
+            }); var f = d.getElementsByTagName(s)[0],
+                j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+                    'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', 'GTM-5KN33WJ3');</script>
+    <!-- End Google Tag Manager -->
+    <link rel="stylesheet" href="../dg-ui.css">
+    <link rel="stylesheet" href="styles.css">
+    <script src="../js/tournament-button.js" defer></script>
+    <link rel="canonical" href="https://www.partygamesdrew.com/drewlength/">
+    <meta name="robots" content="index, follow">
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1877136537382240"
+        crossorigin="anonymous"></script>
+</head>
+
+<body data-game-id="drewlength">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5KN33WJ3" height="0" width="0"
+            style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <button class="home-button" onclick="window.location.href='../'">
+        <svg class="home-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span id="homeText">Home</span>
+    </button>
+    <button id="languageToggle" class="language-toggle" onclick="toggleLanguage()">EN</button>
+
+    <div class="container">
+        <div id="game-title">
+            <h1 id="gameTitle">Drewlength</h1>
+            <p id="gameSubtitle">Siete sulla stessa lunghezza d'onda?</p>
+        </div>
+
+        <!-- Setup Screen -->
+        <div id="setup-screen" class="game-screen active">
+            <h2 id="setupTitle">Impostazioni del Gioco</h2>
+            <div class="form-group">
+                <label for="mode-select" id="modeLabel">Modalità:</label>
+                <select id="mode-select">
+                    <option value="teams" id="modeTeams" selected>Squadre</option>
+                    <option value="ffa" id="modeFfa">Tutti contro tutti</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="count-select" id="countLabel">Numero di Squadre:</label>
+                <select id="count-select"></select>
+            </div>
+            <div id="player-names-container"></div>
+            <div class="form-group">
+                <label for="length-select" id="lengthLabel">Punti per Vincere:</label>
+                <select id="length-select"></select>
+            </div>
+            <div class="form-group">
+                <label id="packsLabel">Categorie:</label>
+                <div class="packs" id="packs"></div>
+            </div>
+            <p class="setup-error hidden" id="setup-error" role="alert"></p>
+            <button id="start-game" class="btn primary-btn">Inizia Gioco</button>
+            <button id="rules-btn" class="btn secondary-btn">Come si gioca</button>
+        </div>
+
+        <!-- Pass-the-phone Screen -->
+        <div id="intro-screen" class="game-screen">
+            <div class="intro-head">
+                <span class="role-badge" id="intro-badge"></span>
+                <h2 class="intro-name" id="intro-name"></h2>
+                <p id="intro-text"></p>
+            </div>
+            <div class="standings-box" id="intro-standings"></div>
+            <button id="intro-go" class="btn primary-btn"></button>
+        </div>
+
+        <!-- Play Screen (one dial, several phases) -->
+        <div id="play-screen" class="game-screen">
+            <div class="banner" id="banner">
+                <span class="banner-dot" id="banner-dot"></span>
+                <div>
+                    <p class="banner-title" id="banner-title"></p>
+                    <p class="banner-sub" id="banner-sub"></p>
+                </div>
+            </div>
+
+            <div class="dial-wrap" id="dial-wrap">
+                <svg id="dial" viewBox="0 0 400 232" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="180" aria-valuenow="90">
+                    <defs>
+                        <linearGradient id="gCover" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#9c8bff"/><stop offset="1" stop-color="#473c8b"/>
+                        </linearGradient>
+                        <pattern id="pCover" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                            <rect width="11" height="22" fill="#fff" fill-opacity=".055"/>
+                        </pattern>
+                        <radialGradient id="gFace" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="184">
+                            <stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#eadff7"/>
+                        </radialGradient>
+                        <clipPath id="cTop"><rect x="0" y="0" width="400" height="200"/></clipPath>
+                    </defs>
+                    <path d="M4 200a196 196 0 0 1 392 0z" fill="#0d0816" stroke="#3a2d55" stroke-width="2"/>
+                    <path d="M18 200a182 182 0 0 1 364 0z" fill="url(#gFace)"/>
+                    <g id="target"></g>
+                    <g clip-path="url(#cTop)">
+                        <g id="cover" class="cover">
+                            <path d="M16 201a184 184 0 0 1 368 0z" fill="url(#gCover)"/>
+                            <path d="M16 201a184 184 0 0 1 368 0z" fill="url(#pCover)"/>
+                            <path d="M92 158c14-46 28-46 42 0s28 46 42 0 28-46 42 0 28 46 42 0 28-46 42 0" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="7" stroke-linecap="round"/>
+                        </g>
+                    </g>
+                    <g id="ticks"></g>
+                    <g id="needles"></g>
+                    <circle cx="200" cy="200" r="27" fill="#1a1128" stroke="#f3eefb" stroke-width="4"/>
+                    <circle cx="200" cy="200" r="10" fill="#e2607a"/>
+                </svg>
+                <div class="points-pop" id="points-pop" aria-live="polite"></div>
+            </div>
+
+            <div class="ends" id="ends">
+                <div class="end end-left"><span class="arrow">◀</span><span id="end-left"></span></div>
+                <div class="end end-right"><span id="end-right"></span><span class="arrow">▶</span></div>
+            </div>
+
+            <div class="clue-bubble hidden" id="clue-bubble"></div>
+            <div class="panel" id="panel"></div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameover-screen" class="game-screen">
+            <div class="intro-head">
+                <span class="role-badge" id="over-badge"></span>
+                <h2 class="intro-name winner" id="winner-name"></h2>
+                <p id="over-text"></p>
+            </div>
+            <div class="standings-box" id="final-standings"></div>
+            <button id="play-again" class="btn primary-btn"></button>
+            <button id="change-setup" class="btn secondary-btn"></button>
+        </div>
+    </div>
+
+    <!-- Rules -->
+    <div class="modal-overlay" id="modal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+            <h2 id="rules-title"></h2>
+            <ol id="rules-list"></ol>
+            <button id="rules-close" class="btn primary-btn"></button>
+        </div>
+    </div>
+
+    <script src="../lang.js"></script>
+    <script src="translations.js"></script>
+    <script src="scripts.js"></script>
+</body>
+
+</html>
