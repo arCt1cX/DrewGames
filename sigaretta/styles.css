@@ -101,13 +101,14 @@ input::placeholder { color: #857b9f; }
 @keyframes busy { from { opacity: .55; } to { opacity: .95; } }
 .hint.error { color: #ff9fb0; }
 
-.voice-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.voice-row label { font-weight: 600; font-size: .9rem; color: #b3a8cd; }
-.voice-row select { padding: 10px 36px 10px 14px; font-family: var(--ui); font-size: 16px; font-weight: 600; border: 1px solid #33274c; border-radius: 13px; background-color: var(--surface); color: var(--txt); -webkit-appearance: none; appearance: none; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%239c8bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'); background-repeat: no-repeat; background-position: right 12px center; }
+.voice-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; }
+.voice-row label { flex: 0 0 100%; text-align: center; font-weight: 600; font-size: .9rem; color: #b3a8cd; }
+.voice-row select { flex: 1; min-width: 0; padding: 10px 32px 10px 12px; font-family: var(--ui); font-size: 16px; font-weight: 600; border: 1px solid #33274c; border-radius: 13px; background-color: var(--surface); color: var(--txt); -webkit-appearance: none; appearance: none; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%239c8bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'); background-repeat: no-repeat; background-position: right 12px center; }
 .voice-row select:focus-visible { outline: 3px solid var(--violet-2); outline-offset: 3px; }
 
 .panel { display: flex; flex-direction: column; gap: 10px; }
-.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-row { display: flex; gap: 10px; }
+.btn-row .btn { flex: 1; }
 #after .btn-row .btn { padding: 13px 8px; font-size: .9rem; }
 #authors-btn[aria-pressed="true"] { background: rgba(123,104,238,.24); border-color: var(--violet); }
 

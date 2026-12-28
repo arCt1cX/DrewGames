@@ -36,18 +36,20 @@ const gameTranslations = {
 
         'readyBadge': 'Sigaretta pronta',
         'storyBadge': 'Storia {i} di {n}',
-        'readyTitle': 'Chissà cosa ne è uscito...',
-        'read': 'Srotola e leggi',
+        'readyTitle': 'Come la leggiamo?',
+        'read': '📜 Pezzo per pezzo',
         'skip': 'Mostra tutto',
         'voiceLabel': 'Voce:',
         'voices': { normal: '🔊 Normale', helium: '🐿️ Elio', demon: '😈 Demone', drunk: '🥴 Ubriaca', off: '🔇 Senza voce' },
+        'speedLabel': 'Velocità',
+        'speeds': { slow: '🐢 Lenta', normal: '🚶 Media', fast: '🐇 Veloce' },
         'noVoice': 'Su questo browser la lettura vocale non c\'è: leggete voi, magari con la voce drammatica.',
         'voiceFailed': 'La voce non è partita: tocca a voi leggere!',
         'again': '🔁 Rileggi',
         'authors': '🕵️ Chi ha scritto cosa?',
         'share': '📤 Condividi',
         'copied': '✅ Copiata!',
-        'aiMake': '✨ Fanne una storia vera',
+        'aiMake': '✨ Storia dell\'IA',
         'aiAgain': '✨ Scrivine un\'altra',
         'aiBusy': '✨ L\'IA sta scrivendo...',
         'aiTitle': '✨ La versione dell\'IA',
@@ -68,7 +70,7 @@ const gameTranslations = {
             'A turno rispondete a una domanda: chi? con chi? dove? e così via.',
             'Nessuno vede le risposte degli altri: scrivi, pieghi e passi il telefono.',
             'Le parole già stampate davanti alla casella ("con...", "stavano...") fanno parte della frase: continuate da lì.',
-            'Alla fine il foglietto si srotola e la storia viene letta ad alta voce, un pezzo alla volta.',
+            'Alla fine scegliete: la storia letta pezzo per pezzo, o riscritta dall\'IA in una storiella vera.',
             'Con "Un foglietto a testa" il telefono gira una volta sola e vengono fuori tante storie quanti siete.',
             'Non si vince niente: chi ride per primo beve.'
         ],
@@ -121,18 +123,20 @@ const gameTranslations = {
 
         'readyBadge': 'Story ready',
         'storyBadge': 'Story {i} of {n}',
-        'readyTitle': 'Let\'s see what came out...',
-        'read': 'Unroll and read',
+        'readyTitle': 'How shall we read it?',
+        'read': '📜 Piece by piece',
         'skip': 'Show everything',
         'voiceLabel': 'Voice:',
         'voices': { normal: '🔊 Normal', helium: '🐿️ Helium', demon: '😈 Demon', drunk: '🥴 Drunk', off: '🔇 No voice' },
+        'speedLabel': 'Speed',
+        'speeds': { slow: '🐢 Slow', normal: '🚶 Medium', fast: '🐇 Fast' },
         'noVoice': 'This browser can\'t read aloud: do it yourselves, ideally in a dramatic voice.',
         'voiceFailed': 'The voice didn\'t start: you\'ll have to read it yourselves!',
         'again': '🔁 Read again',
         'authors': '🕵️ Who wrote what?',
         'share': '📤 Share',
         'copied': '✅ Copied!',
-        'aiMake': '✨ Make it a real story',
+        'aiMake': '✨ AI story',
         'aiAgain': '✨ Write another one',
         'aiBusy': '✨ The AI is writing...',
         'aiTitle': '✨ The AI version',
@@ -153,7 +157,7 @@ const gameTranslations = {
             'Take turns answering a question: who? with who? where? and so on.',
             'Nobody sees the other answers: write, fold and pass the phone.',
             'The words already printed before the box ("with...", "they were...") are part of the sentence: carry on from there.',
-            'At the end the sheet unrolls and the story is read aloud, one piece at a time.',
+            'At the end you choose: the story read piece by piece, or rewritten by the AI into a proper tale.',
             'With "A sheet each" the phone goes round just once and you get as many stories as there are players.',
             'There is nothing to win: first to laugh drinks.'
         ],
@@ -188,6 +192,8 @@ function applyGameTranslations() {
 
     const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
     ['gameTitle', 'gameSubtitle', 'setupTitle', 'countLabel', 'modeLabel', 'modeSingle', 'modeSheets', 'questionsLabel', 'voiceLabel'].forEach(k => set(k, t[k]));
+    const speed = document.getElementById('speed-select');
+    if (speed) speed.setAttribute('aria-label', t.speedLabel);
     set('homeText', t.home);
     set('start-game', t.startGame);
     set('rules-btn', t.rulesBtn);

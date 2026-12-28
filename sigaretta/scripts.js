@@ -7,11 +7,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const MIN_QUESTIONS = 4;
     const MIN_PLAYERS = 2, MAX_PLAYERS = 12;
     const VOICES = {
-        normal: { rate: .95, pitch: 1 },
-        helium: { rate: 1.15, pitch: 2 },
-        demon: { rate: .75, pitch: .1 },
-        drunk: { rate: .55, pitch: .8 }
+        normal: { rate: .8, pitch: 1 },
+        helium: { rate: .95, pitch: 2 },
+        demon: { rate: .65, pitch: .1 },
+        drunk: { rate: .5, pitch: .8 }
     };
+    const SPEEDS = { slow: .75, normal: 1, fast: 1.3 };
 
     // ===================================================================
     // Helpers
@@ -268,6 +269,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const savedVoice = store.get('sigaretta_voice', 'normal');
     voiceSel.value = t.voices[savedVoice] ? savedVoice : 'normal';
     voiceSel.addEventListener('change', () => store.set('sigaretta_voice', voiceSel.value));
+    const speedSel = $('speed-select');
+    Object.keys(SPEEDS).forEach(k => { const o = el('option', '', t.speeds[k]); o.value = k; speedSel.appendChild(o); });
+    const savedSpeed = store.get('sigaretta_speed', 'normal');
+    speedSel.value = SPEEDS[savedSpeed] ? savedSpeed : 'normal';
+    speedSel.addEventListener('change', () => store.set('sigaretta_speed', speedSel.value));
     if (synth) synth.getVoices(); // some browsers only load the list once asked
     function note(msg) { $('voice-note').textContent = msg || ''; $('voice-note').classList.toggle('hidden', !msg); }
 
@@ -283,22 +289,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // play the first one, so neither chaining nor queueing separate lines is reliable.
     // q.pos() tells roughly which character is being read.
     function speak(text) {
-        const style = VOICES[voiceSel.value], voice = findVoice();
+        const style = VOICES[voiceSel.value], voice = findVoice(), rate = style.rate * SPEEDS[speedSel.value];
         const q = { heard: false, ended: false, failed: false, begun: Date.now() };
         let marks = 0, mark = 0, spoke = false;
         const u = utterance = new SpeechSynthesisUtterance(text.replace(/[«»]/g, ''));
         if (voice) u.voice = voice;
         u.lang = voice ? voice.lang.replace('_', '-') : t.speechLang;
-        u.rate = style.rate; u.pitch = style.pitch;
+        u.rate = rate; u.pitch = style.pitch;
         const hear = () => { if (!q.heard) { q.heard = true; q.begun = Date.now(); } };
         u.onstart = hear;
         u.onboundary = e => { hear(); marks++; mark = Math.max(mark, e.charIndex || 0); };
         u.onend = () => { q.ended = true; };
         u.onerror = () => { q.failed = true; };
         const elapsed = () => Date.now() - q.begun;
-        const cap = 15000 + text.length * 200 / style.rate; // only covers a lost "end" event
+        const cap = 15000 + text.length * 200 / rate; // only covers a lost "end" event
         // Word events when the phone sends them, otherwise an estimate from the clock
-        q.pos = () => marks > 2 ? mark : elapsed() / 1000 * 14 * style.rate;
+        q.pos = () => marks > 2 ? mark : elapsed() / 1000 * 13 * rate;
         // No events at all: trust the engine's own "speaking" flag
         const silentEnd = () => { if (synth.speaking) spoke = true; return !q.heard && spoke && !synth.speaking; };
         q.over = () => q.ended || silentEnd() || elapsed() > cap || (q.pos() > text.length * 1.3 && !synth.speaking);
@@ -314,15 +320,25 @@ document.addEventListener('DOMContentLoaded', () => {
     let lines = [], run = 0, reading = false;
     const linesBox = $('story-lines'), storyBox = $('story');
 
-    function setReadState(state) { // 'ready' | 'reading' | 'done'
+    let state = 'ready';
+
+    // 'ready' = choose how to read it, 'reading' / 'done' = piece by piece, 'ai' = the AI version
+    function setReadState(next, error) {
+        state = next;
         reading = state === 'reading';
-        $('read-title').classList.toggle('hidden', state !== 'ready');
-        $('read-btn').classList.toggle('hidden', state !== 'ready');
-        $('skip-btn').classList.toggle('hidden', state !== 'reading');
-        $('voice-row').classList.toggle('hidden', !synth || state === 'reading');
-        $('after').classList.toggle('hidden', state !== 'done');
-        if (state !== 'done') $('ai-box').classList.add('hidden');
-        else renderAi();
+        const show = (id, on) => $(id).classList.toggle('hidden', !on);
+        show('read-title', state === 'ready');
+        show('story', state !== 'ai');
+        show('ai-box', state === 'ai');
+        show('voice-row', synth && !reading);
+        show('read-btn', state === 'ready' || state === 'ai');
+        show('ai-btn', !reading);
+        show('ai-note', !reading);
+        show('skip-btn', reading);
+        show('after', state === 'done' || state === 'ai');
+        show('again-btn', state === 'done');
+        show('authors-btn', state === 'done');
+        renderAi(error);
     }
     function stopReading() { run++; if (synth && (synth.speaking || synth.pending)) synth.cancel(); }
 
@@ -338,7 +354,6 @@ document.addEventListener('DOMContentLoaded', () => {
         $('change-setup').classList.toggle('hidden', i + 1 < G.stories.length);
         linesBox.innerHTML = '';
         setAuthors(false);
-        renderAi();
         note(synth ? '' : t.noVoice);
         setReadState('ready');
         showScreen('read');
@@ -359,21 +374,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // No await before speak(): it has to run inside the tap
     async function readStory() {
         stopReading();
+        dropAiCall();
         const me = run;
         // ends[i] = where line i finishes inside the spoken text
         const ends = [];
         let full = '';
-        lines.forEach((l, i) => {
-            const next = lines[i + 1];
-            full += l.text.replace(/[«»]/g, '');
-            if (!next || next.sentence) full += /[.!?]$/.test(full) ? ' ' : '. ';
-            else full += ', ';
+        lines.forEach(l => {
+            // Every piece is spoken as its own sentence: that is what makes the voice pause
+            full += cap(l.text.replace(/[«»]/g, ''));
+            full += /[.!?]$/.test(full) ? ' ' : '. ';
             ends.push(full.length);
         });
         let voice = voiceOn() ? speak(full) : null;
         linesBox.innerHTML = '';
         setAuthors(false);
-        renderAi();
         if (synth) note('');
         setReadState('reading');
         for (let i = 0; i < lines.length; i++) {
@@ -418,11 +432,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderAi(error) {
         const text = G.ai[G.story], busy = !!aiCall;
         aiVoice++;
-        $('ai-box').classList.toggle('hidden', !text);
         $('ai-text').textContent = text || '';
         $('ai-read').textContent = t.aiRead;
         $('ai-read').classList.toggle('hidden', !synth);
-        $('ai-btn').textContent = busy ? t.aiBusy : text ? t.aiAgain : t.aiMake;
+        $('ai-btn').textContent = busy ? t.aiBusy : state === 'ai' ? t.aiAgain : t.aiMake;
         $('ai-btn').disabled = busy;
         $('ai-btn').classList.toggle('busy', busy);
         $('ai-note').textContent = error || t.aiNote;
@@ -466,8 +479,14 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(timer);
         if (aiCall !== call) return; // the players moved on
         aiCall = null;
-        renderAi(error);
-        if (!error) $('ai-box').scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (error) renderAi(error);
+        else openAi();
+    }
+    function openAi() {
+        stopReading();
+        note(synth ? '' : t.noVoice);
+        setReadState('ai');
+        window.scrollTo(0, 0);
     }
     async function readAi() {
         const wasReading = $('ai-read').textContent === t.aiStop;
@@ -483,7 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function shareStory() {
-        const text = `${G.ai[G.story] || asText(lines)}\n\n🚬 ${t.gameTitle} · partygamesdrew.com/sigaretta`;
+        const text = `${state === 'ai' ? G.ai[G.story] : asText(lines)}\n\n🚬 ${t.gameTitle} · partygamesdrew.com/sigaretta`;
         if (navigator.share) {
             try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
         }
@@ -511,7 +530,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('authors-btn').addEventListener('click', () => setAuthors(!storyBox.classList.contains('show-authors')));
     $('next-btn').addEventListener('click', () => { G.story + 1 < G.stories.length ? openStory(G.story + 1) : (stopReading(), dropAiCall(), startGame()); });
     $('change-setup').addEventListener('click', () => { stopReading(); dropAiCall(); showScreen('setup'); });
-    $('ai-btn').addEventListener('click', makeAiStory);
+    $('ai-btn').addEventListener('click', () => { state !== 'ai' && G.ai[G.story] ? openAi() : makeAiStory(); });
     $('ai-read').addEventListener('click', readAi);
 
     // Phone locked or tab changed while reading: back to the rolled-up sheet
