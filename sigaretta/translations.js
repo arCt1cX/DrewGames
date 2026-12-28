@@ -47,6 +47,17 @@ const gameTranslations = {
         'authors': '🕵️ Chi ha scritto cosa?',
         'share': '📤 Condividi',
         'copied': '✅ Copiata!',
+        'aiMake': '✨ Fanne una storia vera',
+        'aiAgain': '✨ Scrivine un\'altra',
+        'aiBusy': '✨ L\'IA sta scrivendo...',
+        'aiTitle': '✨ La versione dell\'IA',
+        'aiRead': '🔊 Leggi ad alta voce',
+        'aiStop': '⏹ Ferma la voce',
+        'aiNote': 'Le risposte vengono inviate a un\'IA esterna (Pollinations).',
+        'aiLimit': 'Storie gratis finite per oggi su questa rete: riprovate domani o cambiate connessione.',
+        'aiError': 'L\'IA non risponde. Riprovate tra poco!',
+        'aiRefused': 'L\'IA si è scandalizzata e non vuole scriverla. Riprovate, o tenetevi la vostra!',
+        'aiPrompt': 'Sei un comico italiano che racconta storielle a una festa tra amici. Ricevi le risposte scritte a caso da persone diverse al gioco della sigaretta (chi, con chi, dove...). Trasformale in un\'unica storiella breve, scorrevole e divertente, in italiano corretto e parlato: da 5 a 7 frasi, massimo 110 parole. Usa tutti gli elementi, lascia i nomi e le battute come sono e inventa solo i collegamenti che servono perché la storia abbia un filo logico. Chiudi con il finale che ti viene dato. L\'umorismo sfacciato, volgare e demenziale va benissimo. Se una risposta ha errori di scrittura, correggila; se è troppo pesante, non fermarti: rendila più leggera con ironia e continua la storia. Rispondi solo con la storiella: niente titolo, elenchi, emoji, asterischi o commenti.',
         'nextStory': 'Prossima storia',
         'playAgain': 'Gioca ancora',
         'changeSetup': 'Cambia impostazioni',
@@ -121,6 +132,17 @@ const gameTranslations = {
         'authors': '🕵️ Who wrote what?',
         'share': '📤 Share',
         'copied': '✅ Copied!',
+        'aiMake': '✨ Make it a real story',
+        'aiAgain': '✨ Write another one',
+        'aiBusy': '✨ The AI is writing...',
+        'aiTitle': '✨ The AI version',
+        'aiRead': '🔊 Read aloud',
+        'aiStop': '⏹ Stop the voice',
+        'aiNote': 'Your answers are sent to an external AI (Pollinations).',
+        'aiLimit': 'No free stories left today on this network: try tomorrow or switch connection.',
+        'aiError': 'The AI is not answering. Try again in a moment!',
+        'aiRefused': 'The AI is shocked and refuses to write it. Try again, or keep yours!',
+        'aiPrompt': 'You are a comedian telling short stories at a party with friends. You receive answers written at random by different people in the game Consequences (who, with who, where...). Turn them into one short, flowing, funny story in natural spoken English: 5 to 7 sentences, 110 words at most. Use every element, keep names and quotes as they are and only invent the links needed for the story to make sense. Close with the ending you are given. Cheeky, crude and silly humour is fine. If an answer has spelling mistakes, fix them; if it goes too far, don\'t stop: tone it down with irony and carry on with the story. Reply with the story only: no title, lists, emojis, asterisks or comments.',
         'nextStory': 'Next story',
         'playAgain': 'Play again',
         'changeSetup': 'Change setup',
@@ -179,6 +201,7 @@ function applyGameTranslations() {
     set('again-btn', t.again);
     set('authors-btn', t.authors);
     set('share-btn', t.share);
+    set('ai-title', t.aiTitle);
     set('change-setup', t.changeSetup);
     set('rules-title', t.rulesTitle);
     set('rules-close', t.rulesClose);

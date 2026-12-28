@@ -125,7 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
             questions.forEach((q, i) => queue.push({ player: (starter + i) % count, q, qi: i, story: 0 }));
         }
         G = {
-            names, sheets, questions, queue, step: 0, story: 0, ideas: {},
+            names, sheets, questions, queue, step: 0, story: 0, ideas: {}, ai: [],
             friends: [...new Set(real.filter(Boolean))],
             stories: Array.from({ length: sheets ? count : 1 }, () => ({}))
         };
@@ -200,7 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ===================================================================
     // People often retype the words already printed on the sheet: drop them
     const REPEATED = isIt ? {
-        conchi: /^(con|insieme a)\s+/i,
+        conchi: /^(con|cn|insieme a)\s+/i,
         cosa: /^stavano\s+/i,
         perche: /^(perch[eéè]'?|xk[eéè]?|xch[eéè])\s+/i,
         disse: /^disse\s*:?\s+/i,
@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ===================================================================
     const synth = ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) ? window.speechSynthesis : null;
     const voiceSel = $('voice-select');
-    let utterances = []; // kept referenced: browsers may drop events of a collected one
+    let utterance = null; // kept referenced: browsers may drop events of a collected one
     Object.keys(t.voices).forEach(k => { const o = el('option', '', t.voices[k]); o.value = k; voiceSel.appendChild(o); });
     const savedVoice = store.get('sigaretta_voice', 'normal');
     voiceSel.value = t.voices[savedVoice] ? savedVoice : 'normal';
@@ -273,54 +273,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function findVoice() {
         const base = t.speechLang.slice(0, 2);
-        const all = synth.getVoices().filter(v => v.lang.toLowerCase().startsWith(base));
+        const all = synth.getVoices().filter(v => v.lang.toLowerCase().startsWith(base))
+            .sort((a, b) => (b.localService === true) - (a.localService === true)); // online voices stop after ~15 seconds
         return all.find(v => v.lang.replace('_', '-') === t.speechLang && v.default) || all.find(v => v.lang.replace('_', '-') === t.speechLang) || all[0] || null;
     }
     const readingTime = text => 900 + text.length * 45;
 
-    // Queues the whole story at once. It must run right inside the tap: many phones
-    // stay silent for anything spoken later, so chaining line by line is not an option.
-    // The events only tell which line is being read; q.at = first line not read yet.
-    function queueVoice(texts) {
+    // Speaks everything as ONE utterance, right inside the tap: several phones only ever
+    // play the first one, so neither chaining nor queueing separate lines is reliable.
+    // q.pos() tells roughly which character is being read.
+    function speak(text) {
         const style = VOICES[voiceSel.value], voice = findVoice();
-        const q = { at: 0, heard: false, errors: new Set(), rate: style.rate, wake: () => { } };
-        const reached = i => { q.heard = true; q.at = Math.max(q.at, i); q.wake(); };
-        utterances = texts.map((text, i) => {
-            const u = new SpeechSynthesisUtterance(text.replace(/[«»]/g, ''));
-            if (voice) u.voice = voice;
-            u.lang = voice ? voice.lang.replace('_', '-') : t.speechLang;
-            u.rate = style.rate; u.pitch = style.pitch;
-            u.onstart = () => reached(i);
-            u.onend = () => reached(i + 1);
-            u.onerror = () => { q.errors.add(i); q.wake(); };
-            return u;
-        });
-        utterances.forEach(u => synth.speak(u));
+        const q = { heard: false, ended: false, failed: false, begun: Date.now() };
+        let marks = 0, mark = 0, spoke = false;
+        const u = utterance = new SpeechSynthesisUtterance(text.replace(/[«»]/g, ''));
+        if (voice) u.voice = voice;
+        u.lang = voice ? voice.lang.replace('_', '-') : t.speechLang;
+        u.rate = style.rate; u.pitch = style.pitch;
+        const hear = () => { if (!q.heard) { q.heard = true; q.begun = Date.now(); } };
+        u.onstart = hear;
+        u.onboundary = e => { hear(); marks++; mark = Math.max(mark, e.charIndex || 0); };
+        u.onend = () => { q.ended = true; };
+        u.onerror = () => { q.failed = true; };
+        const elapsed = () => Date.now() - q.begun;
+        const cap = 15000 + text.length * 200 / style.rate; // only covers a lost "end" event
+        // Word events when the phone sends them, otherwise an estimate from the clock
+        q.pos = () => marks > 2 ? mark : elapsed() / 1000 * 14 * style.rate;
+        // No events at all: trust the engine's own "speaking" flag
+        const silentEnd = () => { if (synth.speaking) spoke = true; return !q.heard && spoke && !synth.speaking; };
+        q.over = () => q.ended || silentEnd() || elapsed() > cap || (q.pos() > text.length * 1.3 && !synth.speaking);
+        q.dead = () => (q.failed && !q.heard) || (!q.heard && !spoke && !q.ended && !synth.speaking && elapsed() > 4000);
+        synth.speak(u);
         return q;
-    }
-    // Waits until line i has been read; false if the voice is not working at all
-    async function lineRead(q, i, text) {
-        const over = () => q.at > i || q.errors.has(i);
-        const wait = ms => new Promise(resolve => {
-            const timer = setTimeout(resolve, ms);
-            q.wake = () => { if (over()) { clearTimeout(timer); resolve(); } };
-            q.wake();
-        });
-        if (!q.heard) {
-            await wait(4000);
-            if (!q.heard && (q.errors.has(i) || !synth.speaking)) return false;
-            // Speaking but without events: go on with an estimate
-            if (!q.heard) { await wait(Math.max(0, readingTime(text) / q.rate - 4000)); return true; }
-        }
-        // The cap only covers a lost event: never cut the voice off
-        if (!over()) await wait(6000 + text.length * 160 / q.rate);
-        if (q.at <= i && q.errors.has(i)) await sleep(readingTime(text));
-        return true;
     }
 
     // ===================================================================
     // Reading
     // ===================================================================
+    const voiceOn = () => !!synth && voiceSel.value !== 'off';
     let lines = [], run = 0, reading = false;
     const linesBox = $('story-lines'), storyBox = $('story');
 
@@ -331,11 +321,14 @@ document.addEventListener('DOMContentLoaded', () => {
         $('skip-btn').classList.toggle('hidden', state !== 'reading');
         $('voice-row').classList.toggle('hidden', !synth || state === 'reading');
         $('after').classList.toggle('hidden', state !== 'done');
+        if (state !== 'done') $('ai-box').classList.add('hidden');
+        else renderAi();
     }
     function stopReading() { run++; if (synth && (synth.speaking || synth.pending)) synth.cancel(); }
 
     function openStory(i) {
         stopReading();
+        dropAiCall();
         G.story = i;
         lines = tell(G.stories[i]);
         const many = G.stories.length > 1;
@@ -345,6 +338,7 @@ document.addEventListener('DOMContentLoaded', () => {
         $('change-setup').classList.toggle('hidden', i + 1 < G.stories.length);
         linesBox.innerHTML = '';
         setAuthors(false);
+        renderAi();
         note(synth ? '' : t.noVoice);
         setReadState('ready');
         showScreen('read');
@@ -362,25 +356,38 @@ document.addEventListener('DOMContentLoaded', () => {
         return row;
     }
 
-    // No await before queueVoice(): it has to run inside the tap
+    // No await before speak(): it has to run inside the tap
     async function readStory() {
         stopReading();
         const me = run;
-        let voice = synth && voiceSel.value !== 'off' ? queueVoice(lines.map(l => l.text)) : null;
+        // ends[i] = where line i finishes inside the spoken text
+        const ends = [];
+        let full = '';
+        lines.forEach((l, i) => {
+            const next = lines[i + 1];
+            full += l.text.replace(/[«»]/g, '');
+            if (!next || next.sentence) full += /[.!?]$/.test(full) ? ' ' : '. ';
+            else full += ', ';
+            ends.push(full.length);
+        });
+        let voice = voiceOn() ? speak(full) : null;
         linesBox.innerHTML = '';
         setAuthors(false);
+        renderAi();
         if (synth) note('');
         setReadState('reading');
         for (let i = 0; i < lines.length; i++) {
-            const row = addLine(lines[i]), text = lines[i].text;
+            const row = addLine(lines[i]), last = i === lines.length - 1;
             row.classList.add('now');
             row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-            if (voice) {
-                const ok = await lineRead(voice, i, text);
-                if (me !== run) return;
-                if (!ok) { voice = null; synth.cancel(); note(t.voiceFailed); }
+            await sleep(250);
+            while (voice && me === run && !voice.over() && (last || voice.pos() < ends[i])) {
+                if (voice.dead()) { voice = null; note(t.voiceFailed); }
+                else if (voice.failed) voice = null;
+                else await sleep(80);
             }
-            if (!voice) await sleep(readingTime(text));
+            if (me !== run) return;
+            if (!voice) await sleep(readingTime(lines[i].text));
             if (me !== run) return;
             row.classList.remove('now');
         }
@@ -393,8 +400,90 @@ document.addEventListener('DOMContentLoaded', () => {
         setReadState('done');
     }
 
+    // ===================================================================
+    // The AI version: Pollinations' free tier, no key (100 replies a day per network)
+    // ===================================================================
+    const AI_URL = 'https://text.pollinations.ai/openai';
+    const REFUSAL = /^(mi dispiace|mi spiace|scusa|spiacente|non posso|i'?m sorry|sorry|i can(no|')?t|i can’t)[\s,.;:]/i;
+    let aiCall = null, aiVoice = 0;
+
+    function cleanAi(text) {
+        return String(text || '')
+            .replace(/<think>[\s\S]*?<\/think>/gi, '')
+            .replace(/\n\s*(-{3,}|\*{3,})[\s\S]*pollinations[\s\S]*$/i, '') // the free tier may append an ad
+            .replace(/[*_#`]+/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+    function renderAi(error) {
+        const text = G.ai[G.story], busy = !!aiCall;
+        aiVoice++;
+        $('ai-box').classList.toggle('hidden', !text);
+        $('ai-text').textContent = text || '';
+        $('ai-read').textContent = t.aiRead;
+        $('ai-read').classList.toggle('hidden', !synth);
+        $('ai-btn').textContent = busy ? t.aiBusy : text ? t.aiAgain : t.aiMake;
+        $('ai-btn').disabled = busy;
+        $('ai-btn').classList.toggle('busy', busy);
+        $('ai-note').textContent = error || t.aiNote;
+        $('ai-note').classList.toggle('error', !!error);
+    }
+    function dropAiCall() { if (aiCall) { aiCall.abort(); aiCall = null; } }
+
+    async function makeAiStory() {
+        stopReading();
+        dropAiCall();
+        const call = aiCall = new AbortController(), game = G, index = G.story;
+        const timer = setTimeout(() => call.abort(), 45000);
+        renderAi();
+        let error = '';
+        try {
+            const res = await fetch(AI_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: call.signal,
+                body: JSON.stringify({
+                    model: 'openai',
+                    private: true, // keep it out of the service's public feed
+                    seed: Math.floor(Math.random() * 1e6),
+                    messages: [
+                        { role: 'system', content: t.aiPrompt },
+                        { role: 'user', content: lines.map(l => `${t.questions[l.q].chip} ${l.text}`).join('\n') }
+                    ]
+                })
+            });
+            if (!res.ok) throw new Error(res.status === 402 || res.status === 429 ? 'limit' : res.status === 400 ? 'refused' : 'HTTP ' + res.status);
+            const body = await res.text();
+            let story = body;
+            try { story = JSON.parse(body).choices[0].message.content; } catch (e) { if (/^\s*[{[<]/.test(body)) throw e; }
+            story = cleanAi(story);
+            if (REFUSAL.test(story)) throw new Error('refused');
+            if (story.length < 40) throw new Error('empty');
+            game.ai[index] = story;
+        } catch (e) {
+            error = { limit: t.aiLimit, refused: t.aiRefused }[e.message] || t.aiError;
+        }
+        clearTimeout(timer);
+        if (aiCall !== call) return; // the players moved on
+        aiCall = null;
+        renderAi(error);
+        if (!error) $('ai-box').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    async function readAi() {
+        const wasReading = $('ai-read').textContent === t.aiStop;
+        stopReading();
+        renderAi();
+        if (wasReading) return;
+        if (voiceSel.value === 'off') voiceSel.value = 'normal';
+        const me = aiVoice, q = speak(G.ai[G.story]);
+        $('ai-read').textContent = t.aiStop;
+        while (me === aiVoice && !q.over() && !q.failed && !q.dead()) await sleep(150);
+        if (me !== aiVoice) return;
+        renderAi(q.dead() ? t.voiceFailed : '');
+    }
+
     async function shareStory() {
-        const text = `${asText(lines)}\n\n🚬 ${t.gameTitle} · partygamesdrew.com/sigaretta`;
+        const text = `${G.ai[G.story] || asText(lines)}\n\n🚬 ${t.gameTitle} · partygamesdrew.com/sigaretta`;
         if (navigator.share) {
             try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
         }
@@ -420,8 +509,10 @@ document.addEventListener('DOMContentLoaded', () => {
     $('skip-btn').addEventListener('click', showAll);
     $('share-btn').addEventListener('click', shareStory);
     $('authors-btn').addEventListener('click', () => setAuthors(!storyBox.classList.contains('show-authors')));
-    $('next-btn').addEventListener('click', () => { G.story + 1 < G.stories.length ? openStory(G.story + 1) : (stopReading(), startGame()); });
-    $('change-setup').addEventListener('click', () => { stopReading(); showScreen('setup'); });
+    $('next-btn').addEventListener('click', () => { G.story + 1 < G.stories.length ? openStory(G.story + 1) : (stopReading(), dropAiCall(), startGame()); });
+    $('change-setup').addEventListener('click', () => { stopReading(); dropAiCall(); showScreen('setup'); });
+    $('ai-btn').addEventListener('click', makeAiStory);
+    $('ai-read').addEventListener('click', readAi);
 
     // Phone locked or tab changed while reading: back to the rolled-up sheet
     document.addEventListener('visibilitychange', () => { if (document.hidden && reading) openStory(G.story); });

@@ -122,6 +122,11 @@
                 <div class="story-lines" id="story-lines" aria-live="polite"></div>
                 <div class="roll" aria-hidden="true"></div>
             </div>
+            <div class="ai-box hidden" id="ai-box" aria-live="polite">
+                <p class="ai-title" id="ai-title"></p>
+                <p class="ai-text" id="ai-text"></p>
+                <button id="ai-read" class="btn secondary-btn"></button>
+            </div>
             <div class="voice-row" id="voice-row">
                 <label for="voice-select" id="voiceLabel"></label>
                 <select id="voice-select"></select>
@@ -130,6 +135,8 @@
             <button id="read-btn" class="btn primary-btn"></button>
             <button id="skip-btn" class="btn secondary-btn"></button>
             <div class="panel" id="after">
+                <button id="ai-btn" class="btn ai-btn"></button>
+                <p class="hint center" id="ai-note"></p>
                 <div class="btn-row">
                     <button id="again-btn" class="btn secondary-btn"></button>
                     <button id="share-btn" class="btn secondary-btn"></button>
