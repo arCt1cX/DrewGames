@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0810">
+    <!-- Dynamic meta tags based on browser language -->
+    <script>
+        const preferredLang = navigator.language || navigator.userLanguage;
+        const isItalian = preferredLang && (preferredLang.startsWith('it') || preferredLang === 'it');
+        if (isItalian) {
+            document.write('<title>Sigaretta - Chi? Con chi? Dove? Il gioco delle storie assurde | DrewGames</title>');
+            document.write('<meta name="description" content="Il gioco della sigaretta sul telefono: a turno si risponde a chi, con chi, dove, quando e perché senza vedere le altre risposte. Poi la storia viene letta ad alta voce.">');
+        } else {
+            document.write('<title>Consequences - Who? With who? Where? The absurd story game | DrewGames</title>');
+            document.write('<meta name="description" content="The classic Consequences game on your phone: take turns answering who, with who, where, when and why without seeing the other answers. Then the story is read aloud.">');
+        }
+    </script>
+    <link rel="alternate" hreflang="en" href="https://www.partygamesdrew.com/sigaretta/?lang=en" />
+    <link rel="alternate" hreflang="it" href="https://www.partygamesdrew.com/sigaretta/?lang=it" />
+    <link rel="alternate" hreflang="x-default" href="https://www.partygamesdrew.com/sigaretta/" />
+    <!-- Google Tag Manager -->
+    <script>(function (w, d, s, l, i) {
+            w[l] = w[l] || []; w[l].push({
+                'gtm.start':
+                    new Date().getTime(), event: 'gtm.js'
+            }); var f = d.getElementsByTagName(s)[0],
+                j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+                    'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', 'GTM-5KN33WJ3');</script>
+    <!-- End Google Tag Manager -->
+    <link rel="stylesheet" href="../dg-ui.css">
+    <link rel="stylesheet" href="styles.css">
+    <script src="../js/tournament-button.js" defer></script>
+    <link rel="canonical" href="https://www.partygamesdrew.com/sigaretta/">
+    <meta name="robots" content="index, follow">
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1877136537382240"
+        crossorigin="anonymous"></script>
+</head>
+
+<body data-game-id="sigaretta">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5KN33WJ3" height="0" width="0"
+            style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <button class="home-button" onclick="window.location.href='../'">
+        <svg class="home-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span id="homeText">Home</span>
+    </button>
+    <button id="languageToggle" class="language-toggle" onclick="toggleLanguage()">EN</button>
+
+    <div class="container">
+        <div id="game-title">
+            <h1 id="gameTitle">Sigaretta</h1>
+            <p id="gameSubtitle">Chi? Con chi? Dove? E poi si legge.</p>
+        </div>
+
+        <!-- Setup Screen -->
+        <div id="setup-screen" class="game-screen active">
+            <h2 id="setupTitle">Impostazioni del Gioco</h2>
+            <div class="form-group">
+                <label for="mode-select" id="modeLabel">Modalità:</label>
+                <select id="mode-select">
+                    <option value="single" id="modeSingle" selected>Una storia sola</option>
+                    <option value="sheets" id="modeSheets">Un foglietto a testa</option>
+                </select>
+                <p class="hint" id="mode-hint"></p>
+            </div>
+            <div class="form-group">
+                <label for="count-select" id="countLabel">Numero di Giocatori:</label>
+                <select id="count-select"></select>
+            </div>
+            <div id="player-names-container"></div>
+            <div class="form-group">
+                <label id="questionsLabel">Domande:</label>
+                <div class="packs" id="questions" role="group" aria-labelledby="questionsLabel"></div>
+            </div>
+            <p class="setup-error hidden" id="setup-error" role="alert"></p>
+            <button id="start-game" class="btn primary-btn">Inizia Gioco</button>
+            <button id="rules-btn" class="btn secondary-btn">Come si gioca</button>
+        </div>
+
+        <!-- Pass-the-phone Screen (only with a sheet each) -->
+        <div id="pass-screen" class="game-screen">
+            <div class="intro-head">
+                <span class="role-badge" id="pass-badge"></span>
+                <h2 class="intro-name" id="pass-name"></h2>
+                <p id="pass-text"></p>
+            </div>
+            <button id="pass-go" class="btn primary-btn"></button>
+        </div>
+
+        <!-- Write Screen -->
+        <div id="write-screen" class="game-screen">
+            <div class="turn" id="turn">
+                <span class="turn-label" id="turn-label"></span>
+                <span class="turn-name" id="turn-name"></span>
+            </div>
+            <form class="sheet" id="write-form" autocomplete="off">
+                <div class="folds" id="folds" aria-hidden="true"></div>
+                <p class="sheet-progress" id="progress"></p>
+                <label class="sheet-question" id="question" for="answer"></label>
+                <p class="sheet-prefix" id="prefix"></p>
+                <textarea id="answer" rows="2" maxlength="90" enterkeyhint="done"></textarea>
+                <div class="names" id="names"></div>
+            </form>
+            <button id="idea-btn" type="button" class="btn secondary-btn"></button>
+            <button id="fold-btn" type="submit" form="write-form" class="btn primary-btn" disabled></button>
+            <p class="hint center" id="secret"></p>
+        </div>
+
+        <!-- Read Screen -->
+        <div id="read-screen" class="game-screen">
+            <div class="intro-head">
+                <span class="role-badge" id="read-badge"></span>
+                <h2 id="read-title"></h2>
+            </div>
+            <div class="story" id="story">
+                <div class="roll" aria-hidden="true"></div>
+                <div class="story-lines" id="story-lines" aria-live="polite"></div>
+                <div class="roll" aria-hidden="true"></div>
+            </div>
+            <div class="voice-row" id="voice-row">
+                <label for="voice-select" id="voiceLabel"></label>
+                <select id="voice-select"></select>
+            </div>
+            <p class="hint center hidden" id="voice-note"></p>
+            <button id="read-btn" class="btn primary-btn"></button>
+            <button id="skip-btn" class="btn secondary-btn"></button>
+            <div class="panel" id="after">
+                <div class="btn-row">
+                    <button id="again-btn" class="btn secondary-btn"></button>
+                    <button id="share-btn" class="btn secondary-btn"></button>
+                </div>
+                <button id="authors-btn" class="btn secondary-btn" aria-pressed="false"></button>
+                <button id="next-btn" class="btn primary-btn"></button>
+                <button id="change-setup" class="btn secondary-btn"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rules -->
+    <div class="modal-overlay" id="modal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+            <h2 id="rules-title"></h2>
+            <ol id="rules-list"></ol>
+            <button id="rules-close" class="btn primary-btn"></button>
+        </div>
+    </div>
+
+    <script src="../lang.js"></script>
+    <script src="translations.js"></script>
+    <script src="scripts.js"></script>
+</body>
+
+</html>

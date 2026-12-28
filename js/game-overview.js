@@ -287,6 +287,7 @@
             'drewnking': 'picolo.png',
             'impostor': 'impostor.png',
             'drewlength': 'drewlength.svg',
+            'sigaretta': 'sigaretta.svg',
             'taboo': 'taboo.png',
             'yahtzee': 'yahtzee.png',
             'scaleserpenti': 'scaleserpenti.svg',

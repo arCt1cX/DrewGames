@@ -114,6 +114,27 @@ const translations = {
                 'Vince chi arriva per primo al punteggio scelto, o chi ha più punti a fine giri!'
             ]
         },
+        'sigaretta': {
+            'title': 'Sigaretta',
+            'catchphrase': 'Chi? Con chi? Dove? E poi si legge',
+            'description': 'Il gioco del foglietto piegato, senza foglietto. A turno rispondete a una domanda: chi? con chi? dove? cosa stavano facendo? Nessuno sa cosa hanno scritto gli altri. Alla fine la sigaretta si srotola e il telefono legge ad alta voce la storia assurda che avete combinato.',
+            'players': '2-12 giocatori',
+            'time': '5-15 minuti',
+            'difficulty': 'Facile',
+            'features': [
+                'La storia viene letta ad alta voce, anche con voce da elio, demone o ubriaca',
+                'Una storia sola tutti insieme, oppure un foglietto a testa',
+                '10 domande da attivare o spegnere',
+                'Zero fantasia? C\'è il bottone che ti dà un\'idea'
+            ],
+            'instructions': [
+                'Scegliete quanti siete e quali domande usare',
+                'A turno, chi ha il telefono risponde alla domanda senza farsi vedere',
+                'Piega il foglietto e passa il telefono al prossimo',
+                'Finite le domande, srotolate la sigaretta e ascoltate la storia',
+                'Scoprite chi ha scritto cosa e ricominciate!'
+            ]
+        },
         'taboo': {
             'title': 'Taboo',
             'catchphrase': 'Fai indovinare la parola senza dire i tabù!',
@@ -596,6 +617,27 @@ const translations = {
                 'In teams, the opponents say whether the target is further left or right: if they are right they score 1',
                 'The target is revealed: 4, 3 or 2 points depending on how close you are',
                 'First to the chosen score wins, or whoever has the most points after the last lap!'
+            ]
+        },
+        'sigaretta': {
+            'title': 'Consequences',
+            'catchphrase': 'Who? With who? Where? Then read it out',
+            'description': 'The folded paper game, without the paper. Take turns answering a question: who? with who? where? what were they doing? Nobody knows what the others wrote. At the end the sheet unrolls and the phone reads your absurd story aloud.',
+            'players': '2-12 players',
+            'time': '5-15 minutes',
+            'difficulty': 'Easy',
+            'features': [
+                'The story is read aloud, even in a helium, demon or drunk voice',
+                'One story all together, or a sheet each',
+                '10 questions you can switch on or off',
+                'No imagination? There is a button that gives you an idea'
+            ],
+            'instructions': [
+                'Choose how many you are and which questions to use',
+                'In turn, whoever holds the phone answers the question in secret',
+                'Fold the sheet and pass the phone to the next player',
+                'When the questions run out, unroll the sheet and listen to the story',
+                'Find out who wrote what and start again!'
             ]
         },
         'taboo': {
