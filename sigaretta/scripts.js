@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ===================================================================
     const synth = ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) ? window.speechSynthesis : null;
     const voiceSel = $('voice-select');
-    let utterance = null; // kept referenced: Chrome may drop events of a collected one
+    let utterances = []; // kept referenced: browsers may drop events of a collected one
     Object.keys(t.voices).forEach(k => { const o = el('option', '', t.voices[k]); o.value = k; voiceSel.appendChild(o); });
     const savedVoice = store.get('sigaretta_voice', 'normal');
     voiceSel.value = t.voices[savedVoice] ? savedVoice : 'normal';
@@ -278,25 +278,44 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const readingTime = text => 900 + text.length * 45;
 
-    // Resolves true once the text has been spoken, false if the voice never worked
-    function speak(text) {
-        return new Promise(resolve => {
-            const style = VOICES[voiceSel.value];
-            const u = utterance = new SpeechSynthesisUtterance(text.replace(/[«»]/g, ''));
-            const voice = findVoice();
+    // Queues the whole story at once. It must run right inside the tap: many phones
+    // stay silent for anything spoken later, so chaining line by line is not an option.
+    // The events only tell which line is being read; q.at = first line not read yet.
+    function queueVoice(texts) {
+        const style = VOICES[voiceSel.value], voice = findVoice();
+        const q = { at: 0, heard: false, errors: new Set(), rate: style.rate, wake: () => { } };
+        const reached = i => { q.heard = true; q.at = Math.max(q.at, i); q.wake(); };
+        utterances = texts.map((text, i) => {
+            const u = new SpeechSynthesisUtterance(text.replace(/[«»]/g, ''));
             if (voice) u.voice = voice;
             u.lang = voice ? voice.lang.replace('_', '-') : t.speechLang;
             u.rate = style.rate; u.pitch = style.pitch;
-            let done = false, started = false;
-            const finish = ok => { if (done) return; done = true; clearTimeout(noStart); clearTimeout(noEnd); resolve(ok); };
-            // Some phones never fire the events: don't leave the story hanging
-            const noStart = setTimeout(() => { if (!started) { finish(false); synth.cancel(); } }, 4000);
-            const noEnd = setTimeout(() => { finish(started); synth.cancel(); }, 6000 + text.length * 160 / style.rate);
-            u.onstart = () => { started = true; };
-            u.onend = () => finish(true);
-            u.onerror = () => finish(started);
-            synth.speak(u);
+            u.onstart = () => reached(i);
+            u.onend = () => reached(i + 1);
+            u.onerror = () => { q.errors.add(i); q.wake(); };
+            return u;
         });
+        utterances.forEach(u => synth.speak(u));
+        return q;
+    }
+    // Waits until line i has been read; false if the voice is not working at all
+    async function lineRead(q, i, text) {
+        const over = () => q.at > i || q.errors.has(i);
+        const wait = ms => new Promise(resolve => {
+            const timer = setTimeout(resolve, ms);
+            q.wake = () => { if (over()) { clearTimeout(timer); resolve(); } };
+            q.wake();
+        });
+        if (!q.heard) {
+            await wait(4000);
+            if (!q.heard && (q.errors.has(i) || !synth.speaking)) return false;
+            // Speaking but without events: go on with an estimate
+            if (!q.heard) { await wait(Math.max(0, readingTime(text) / q.rate - 4000)); return true; }
+        }
+        // The cap only covers a lost event: never cut the voice off
+        if (!over()) await wait(6000 + text.length * 160 / q.rate);
+        if (q.at <= i && q.errors.has(i)) await sleep(readingTime(text));
+        return true;
     }
 
     // ===================================================================
@@ -313,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
         $('voice-row').classList.toggle('hidden', !synth || state === 'reading');
         $('after').classList.toggle('hidden', state !== 'done');
     }
-    function stopReading() { run++; if (synth) synth.cancel(); }
+    function stopReading() { run++; if (synth && (synth.speaking || synth.pending)) synth.cancel(); }
 
     function openStory(i) {
         stopReading();
@@ -343,25 +362,25 @@ document.addEventListener('DOMContentLoaded', () => {
         return row;
     }
 
-    // The first speak() must happen right inside the tap, or iOS keeps quiet: no await before it
+    // No await before queueVoice(): it has to run inside the tap
     async function readStory() {
-        if (synth && synth.speaking) synth.cancel();
-        const me = ++run;
-        let voiceOk = !!synth && voiceSel.value !== 'off';
+        stopReading();
+        const me = run;
+        let voice = synth && voiceSel.value !== 'off' ? queueVoice(lines.map(l => l.text)) : null;
         linesBox.innerHTML = '';
         setAuthors(false);
         if (synth) note('');
         setReadState('reading');
-        for (const l of lines) {
-            const row = addLine(l);
+        for (let i = 0; i < lines.length; i++) {
+            const row = addLine(lines[i]), text = lines[i].text;
             row.classList.add('now');
             row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-            if (voiceOk) {
-                voiceOk = await speak(l.text);
+            if (voice) {
+                const ok = await lineRead(voice, i, text);
                 if (me !== run) return;
-                if (!voiceOk) note(t.voiceFailed);
+                if (!ok) { voice = null; synth.cancel(); note(t.voiceFailed); }
             }
-            await sleep(voiceOk ? 350 : readingTime(l.text));
+            if (!voice) await sleep(readingTime(text));
             if (me !== run) return;
             row.classList.remove('now');
         }
